@@ -31,7 +31,15 @@ export function installGuards(router: Router) {
     }
 
     if (to.meta.roles?.length && !to.meta.roles.includes(user.role)) {
-      return { name: auth.homeRoute }
+      const home = auth.homeRoute
+      // A malformed role (e.g. an unexpected value from the server) can make
+      // `home` point at the same forbidden page. End the session instead of
+      // bouncing between the same routes until Vue Router aborts.
+      if (to.name === home) {
+        auth.logout()
+        return { name: ROUTE_NAMES.login, query: { redirect: to.fullPath } }
+      }
+      return { name: home }
     }
 
     return true

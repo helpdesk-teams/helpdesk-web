@@ -85,4 +85,20 @@ describe('auth guards', () => {
 
     expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.operatorQueue)
   })
+
+  it('ends the session instead of looping on an unknown role', async () => {
+    const { router, auth } = makeRouter()
+    // A malformed server response could produce a role outside the known list
+    auth.user = {
+      id: 'u4',
+      email: 'ghost@example.com',
+      name: 'Ghost',
+      role: 'ghost',
+    } as unknown as typeof users.client
+
+    await router.push('/tickets')
+
+    expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.login)
+    expect(auth.user).toBeNull()
+  })
 })
