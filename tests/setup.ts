@@ -6,6 +6,15 @@ import { i18n, setLocale } from '@/i18n'
 
 // Runs before every test file (see vitest.config.ts → setupFiles)
 
+// PrimeVue Textarea observes its size; jsdom does not implement ResizeObserver.
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver
+}
+
 // jsdom in Vitest may not expose localStorage; provide an in-memory mock so
 // tokenStorage and i18n locale persistence work in tests.
 if (typeof localStorage === 'undefined') {

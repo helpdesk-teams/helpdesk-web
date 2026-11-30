@@ -60,6 +60,58 @@ const ru = {
   tickets: {
     newTicket: 'Новое обращение',
     idLabel: 'ID: {id}',
+
+    loading: 'Загружаем обращения…',
+    emptyTitle: 'Обращений пока нет',
+    emptyHint: 'Создайте первое обращение, и мы ответим как можно скорее.',
+    errorTitle: 'Не удалось загрузить обращения',
+    retry: 'Повторить',
+
+    created: 'Создано {date}',
+    updated: 'Обновлено {date}',
+    createdAtLabel: 'Создано',
+    updatedAtLabel: 'Обновлено',
+    description: 'Описание',
+    conversation: 'Переписка',
+    noComments: 'Сообщений пока нет. Напишите первым.',
+
+    replyLabel: 'Ваш ответ',
+    replyPlaceholder: 'Напишите сообщение…',
+    send: 'Отправить',
+    sending: 'Отправляем…',
+    reopen: 'Открыть заново',
+    closedHint: 'Обращение закрыто. Создайте новое, если проблема осталась.',
+    analyzingHint: 'AI уже анализирует обращение, это займёт несколько секунд.',
+    backToList: 'К списку обращений',
+    backToQueue: 'К очереди',
+    reopened: 'Обращение снова открыто',
+    internalNote: 'Внутренняя заметка',
+    notFoundTitle: 'Обращение не найдено',
+    notFoundHint: 'Возможно, ссылка устарела или обращение удалено.',
+
+    replyValidation: {
+      required: 'Введите сообщение',
+      max: 'Сообщение должно быть не длиннее {max} символов',
+    },
+
+    form: {
+      title: 'Тема',
+      titlePlaceholder: 'Коротко опишите проблему',
+      description: 'Описание',
+      descriptionPlaceholder: 'Что произошло? Чем подробнее, тем быстрее поможем.',
+      submit: 'Создать обращение',
+      cancel: 'Отмена',
+      titleHint: 'От 5 до 120 символов',
+      descriptionHint: 'От 10 до 5000 символов',
+      validation: {
+        titleRequired: 'Введите тему',
+        titleMin: 'Тема должна быть не короче {min} символов',
+        titleMax: 'Тема должна быть не длиннее {max} символов',
+        descriptionRequired: 'Введите описание',
+        descriptionMin: 'Описание должно быть не короче {min} символов',
+        descriptionMax: 'Описание должно быть не длиннее {max} символов',
+      },
+    },
   },
 
   notFound: {
