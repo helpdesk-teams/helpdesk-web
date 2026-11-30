@@ -29,6 +29,34 @@ const ru = {
     comingAtStage: 'Страница появится на этапе {stage}.',
   },
 
+  auth: {
+    loginTitle: 'Вход',
+    loginSubtitle: 'Войдите, чтобы продолжить работу с обращениями',
+    registerTitle: 'Регистрация',
+    registerSubtitle: 'Создайте аккаунт клиента',
+    email: 'Email',
+    password: 'Пароль',
+    name: 'Имя',
+    // `@` is a special character in vue-i18n messages; {'@'} renders it literally
+    emailPlaceholder: "you{'@'}example.com",
+    passwordPlaceholder: 'Минимум 8 символов',
+    namePlaceholder: 'Как к вам обращаться',
+    signIn: 'Войти',
+    signUp: 'Зарегистрироваться',
+    noAccount: 'Нет аккаунта?',
+    hasAccount: 'Уже есть аккаунт?',
+    goToRegister: 'Зарегистрироваться',
+    goToLogin: 'Войти',
+    validation: {
+      emailRequired: 'Введите email',
+      emailInvalid: 'Некорректный email',
+      passwordRequired: 'Введите пароль',
+      passwordMin: 'Пароль должен быть не короче {min} символов',
+      nameRequired: 'Введите имя',
+      nameMin: 'Имя должно быть не короче {min} символов',
+    },
+  },
+
   tickets: {
     newTicket: 'Новое обращение',
     idLabel: 'ID: {id}',

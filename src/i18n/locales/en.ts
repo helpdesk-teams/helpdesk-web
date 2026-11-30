@@ -27,6 +27,34 @@ const en: MessageSchema = {
     comingAtStage: 'This page is coming at stage {stage}.',
   },
 
+  auth: {
+    loginTitle: 'Sign in',
+    loginSubtitle: 'Sign in to continue working with tickets',
+    registerTitle: 'Create account',
+    registerSubtitle: 'Create a client account',
+    email: 'Email',
+    password: 'Password',
+    name: 'Name',
+    // `@` is a special character in vue-i18n messages; {'@'} renders it literally
+    emailPlaceholder: "you{'@'}example.com",
+    passwordPlaceholder: 'At least 8 characters',
+    namePlaceholder: 'How should we address you',
+    signIn: 'Sign in',
+    signUp: 'Create account',
+    noAccount: "Don't have an account?",
+    hasAccount: 'Already have an account?',
+    goToRegister: 'Create one',
+    goToLogin: 'Sign in',
+    validation: {
+      emailRequired: 'Enter your email',
+      emailInvalid: 'Invalid email',
+      passwordRequired: 'Enter your password',
+      passwordMin: 'Password must be at least {min} characters',
+      nameRequired: 'Enter your name',
+      nameMin: 'Name must be at least {min} characters',
+    },
+  },
+
   tickets: {
     newTicket: 'New ticket',
     idLabel: 'ID: {id}',
