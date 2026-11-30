@@ -1,26 +1,36 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import AppHeader from './AppHeader.vue'
 import type { NavItem } from './types'
 import { ROUTE_NAMES } from '@/router/types'
+import { useAuthStore } from '@/stores/auth'
 
-// Temporary data until the stores exist:
-// - user name and logout → auth store (stage 3)
-// - unread count → notifications store (stage 6)
-// - nav items will depend on the user's role (stage 3)
 const { t } = useI18n()
+const auth = useAuthStore()
+const router = useRouter()
 
-// computed: the labels are re-translated when the language changes
-const navItems = computed<NavItem[]>(() => [
-  { label: t('layout.myTickets'), icon: 'pi pi-inbox', to: { name: ROUTE_NAMES.clientTickets } },
-  { label: t('layout.queue'), icon: 'pi pi-list', to: { name: ROUTE_NAMES.operatorQueue } },
-])
-const userName = computed(() => t('layout.guest'))
+// The links depend on the role: clients see their tickets, operators see the queue.
+// Notifications arrive at stage 6.
+const navItems = computed<NavItem[]>(() => {
+  if (!auth.user) return []
+  if (auth.isOperator) {
+    return [
+      { label: t('layout.queue'), icon: 'pi pi-list', to: { name: ROUTE_NAMES.operatorQueue } },
+    ]
+  }
+  return [
+    { label: t('layout.myTickets'), icon: 'pi pi-inbox', to: { name: ROUTE_NAMES.clientTickets } },
+  ]
+})
+
+const userName = computed(() => auth.user?.name ?? t('layout.guest'))
 const unreadCount = 0
 
 function handleLogout() {
-  // Will call authStore.logout() at stage 3
+  auth.logout()
+  router.push({ name: ROUTE_NAMES.login })
 }
 
 function handleOpenNotifications() {

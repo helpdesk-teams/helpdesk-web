@@ -13,6 +13,7 @@ import { initPrimeVueLocale } from './i18n/primevue'
 import { ROUTE_NAMES } from './router/types'
 import { USE_MOCKS } from './config'
 import { setSessionExpiredHandler } from './api/client'
+import { useAuthStore } from './stores/auth'
 
 /**
  * Start MSW before the app sends its first request.
@@ -29,34 +30,44 @@ async function enableMocking() {
   await worker.start({ onUnhandledFrame: 'bypass' })
 }
 
-// When the tokens can't be refreshed, send the user to /login and remember
-// where they were, so after signing in they come back (used at stage 3).
-// Stage 3 will also clear the user in the auth store here.
-setSessionExpiredHandler(() => {
-  const { name, fullPath } = router.currentRoute.value
-  if (name === ROUTE_NAMES.login) return
-  router.push({ name: ROUTE_NAMES.login, query: { redirect: fullPath } })
-})
+async function bootstrap() {
+  // The very first guarded navigation may call GET /auth/me to restore the
+  // session. Mocks must be intercepting already, so start them before the
+  // router is installed (a full page reload otherwise hits the Vite fallback).
+  await enableMocking()
 
-const app = createApp(App)
+  const app = createApp(App)
 
-app.use(createPinia())
-app.use(i18n)
-app.use(router)
-app.use(PrimeVue, {
-  theme: {
-    preset: Aura,
-    options: {
-      // Dark mode is toggled by adding this class to <html> (stage 9),
-      // instead of following the OS setting automatically.
-      darkModeSelector: '.app-dark',
+  app.use(createPinia())
+
+  // When the tokens can't be refreshed: clear the user and send them to /login,
+  // remembering the page they were on so they can return after signing in.
+  setSessionExpiredHandler(() => {
+    useAuthStore().logout()
+    const { name, fullPath } = router.currentRoute.value
+    if (name === ROUTE_NAMES.login) return
+    router.push({ name: ROUTE_NAMES.login, query: { redirect: fullPath } })
+  })
+
+  app.use(i18n)
+  app.use(router)
+  app.use(PrimeVue, {
+    theme: {
+      preset: Aura,
+      options: {
+        // Dark mode is toggled by adding this class to <html> (stage 9),
+        // instead of following the OS setting automatically.
+        darkModeSelector: '.app-dark',
+      },
     },
-  },
-})
+  })
 
-// Keep PrimeVue's built-in texts in sync with the UI language.
-// `initPrimeVueLocale` grabs the live config object created by `app.use(PrimeVue)`.
-initPrimeVueLocale(app.config.globalProperties.$primevue.config)
-setLocale(detectLocale())
+  // Keep PrimeVue's built-in texts in sync with the UI language.
+  // `initPrimeVueLocale` grabs the live config object created by `app.use(PrimeVue)`.
+  initPrimeVueLocale(app.config.globalProperties.$primevue.config)
+  setLocale(detectLocale())
 
-enableMocking().then(() => app.mount('#app'))
+  app.mount('#app')
+}
+
+bootstrap()
