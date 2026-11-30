@@ -3,6 +3,7 @@ import { config } from '@vue/test-utils'
 import { server } from '../mocks/node'
 import { resetDb } from '../mocks/db'
 import { i18n, setLocale } from '@/i18n'
+import { resetMockBus } from '@/socket/mockBus'
 
 // Runs before every test file (see vitest.config.ts → setupFiles)
 
@@ -64,6 +65,7 @@ afterEach(() => {
   resetDb() // every test starts from the same seed data
   setLocale('ru') // a test that switched to English doesn't affect the next one
   localStorage?.clear() // after setLocale, which saves the language there
+  resetMockBus() // socket subscriptions must not leak between tests
 })
 
 afterAll(() => server.close())

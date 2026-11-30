@@ -9,12 +9,14 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import TicketCard from '@/components/tickets/TicketCard.vue'
 import { getTickets } from '@/api/tickets.api'
 import { ApiError } from '@/api/errors'
+import { useSocket } from '@/composables/useSocket'
 import { ROUTE_NAMES } from '@/router/types'
 import type { Ticket } from '@/types'
 
 const PAGE_SIZE = 6
 
 const { t } = useI18n()
+const { on } = useSocket()
 
 const tickets = ref<Ticket[]>([])
 const total = ref(0)
@@ -47,6 +49,21 @@ function onPage(event: { page: number }) {
   page.value = event.page + 1
   load()
 }
+
+on('ticket:classified', (event) => {
+  const item = tickets.value.find((ticket) => ticket.id === event.ticketId)
+  if (!item) return
+  item.category = event.category
+  item.priority = event.priority
+  item.aiConfidence = event.confidence
+  item.aiDraft = event.draft
+  if (event.status) item.status = event.status
+})
+
+on('ticket:status_changed', (event) => {
+  const item = tickets.value.find((ticket) => ticket.id === event.ticketId)
+  if (item) item.status = event.to
+})
 
 onMounted(load)
 </script>
