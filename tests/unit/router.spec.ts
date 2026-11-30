@@ -45,6 +45,17 @@ describe('document title', () => {
     const { default: router } = await import('@/router')
     const { setLocale } = await import('@/i18n')
     const { nextTick } = await import('vue')
+    const { createPinia, setActivePinia } = await import('pinia')
+    const { useAuthStore } = await import('@/stores/auth')
+
+    // The app router has guards: sign a client in so /tickets/new is allowed
+    setActivePinia(createPinia())
+    useAuthStore().user = {
+      id: 'u1',
+      email: 'client@example.com',
+      name: 'Клиент',
+      role: 'client',
+    }
 
     await router.push('/tickets/new')
     expect(document.title).toBe('Новое обращение · Smart Helpdesk')
