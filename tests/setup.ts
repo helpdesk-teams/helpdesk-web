@@ -15,6 +15,21 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
   } as unknown as typeof ResizeObserver
 }
 
+// PrimeVue Select checks the viewport orientation; jsdom has no matchMedia.
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+  window.matchMedia = (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList
+}
+
 // jsdom in Vitest may not expose localStorage; provide an in-memory mock so
 // tokenStorage and i18n locale persistence work in tests.
 if (typeof localStorage === 'undefined') {
