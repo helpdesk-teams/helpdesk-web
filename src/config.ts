@@ -14,5 +14,8 @@ export const WS_URL = import.meta.env.VITE_WS_URL || ''
  * Mock the API in the browser with MSW.
  * Only in development: `import.meta.env.DEV` is false in `vite build`,
  * so the mocks are never included in the production bundle.
+ * Tests always use MSW, so the socket layer uses the local bus there too.
  */
-export const USE_MOCKS = import.meta.env.DEV && import.meta.env.VITE_USE_MOCKS === 'true'
+export const USE_MOCKS =
+  (import.meta.env.DEV && import.meta.env.VITE_USE_MOCKS === 'true') ||
+  import.meta.env.MODE === 'test'
