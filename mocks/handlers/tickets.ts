@@ -7,6 +7,7 @@ import type {
   TicketWithCommentsDto,
 } from '@/api/dto'
 import { TICKET_CATEGORIES, canTransition } from '@/utils/constants'
+import { emitMockEvent } from '@/socket/mockBus'
 import { db } from '../db'
 import { scheduleClassification } from '../fake-ai'
 import { canSee, findTicketFor, isStaff, staffOnly, touch } from '../access'
@@ -79,6 +80,11 @@ export const ticketHandlers = [
         updatedAt: now,
       }
       db.tickets.push(ticket)
+      emitMockEvent('ticket:created', {
+        ticketId: ticket.id,
+        title: ticket.title,
+        authorId: user.id,
+      })
       scheduleClassification(ticket.id) // the "AI" answers in ~3 seconds
       return HttpResponse.json(ticket, { status: 201 })
     },
@@ -121,8 +127,15 @@ export const ticketHandlers = [
         )
       }
 
+      const from = ticket.status
       ticket.status = next
       touch(ticket)
+      emitMockEvent('ticket:status_changed', {
+        ticketId: ticket.id,
+        from,
+        to: next,
+        actorId: user.id,
+      })
       return HttpResponse.json(ticket)
     },
   ),
@@ -138,8 +151,17 @@ export const ticketHandlers = [
 
     ticket.assigneeId = user.id
     // Assumption: "take into work" also starts the work (open → in_progress)
+    const from = ticket.status
     if (ticket.status === 'open') ticket.status = 'in_progress'
     touch(ticket)
+    if (ticket.status !== from) {
+      emitMockEvent('ticket:status_changed', {
+        ticketId: ticket.id,
+        from,
+        to: ticket.status,
+        actorId: user.id,
+      })
+    }
     return HttpResponse.json(ticket)
   }),
 

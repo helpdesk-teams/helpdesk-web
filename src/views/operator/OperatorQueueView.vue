@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -14,6 +14,7 @@ import { assignTicket, getTickets } from '@/api/tickets.api'
 import { ApiError } from '@/api/errors'
 import { useDomainLabels } from '@/composables/useDomainLabels'
 import { useFormattedDate } from '@/composables/useFormattedDate'
+import { useSocket } from '@/composables/useSocket'
 import { ROUTE_NAMES } from '@/router/types'
 import {
   TICKET_CATEGORIES,
@@ -29,6 +30,7 @@ const route = useRoute()
 const router = useRouter()
 const { formatDate, formatRelativeTime } = useFormattedDate()
 const { statusOptions, categoryOptions, priorityOptions } = useDomainLabels()
+const { on } = useSocket()
 
 const tickets = ref<Ticket[]>([])
 const total = ref(0)
@@ -126,6 +128,26 @@ async function take(ticket: Ticket) {
     takingId.value = ''
   }
 }
+
+// A few events can arrive together (classification also changes the status);
+// one reload per burst is enough.
+let reloadTimer: ReturnType<typeof setTimeout> | null = null
+
+function scheduleReload() {
+  if (reloadTimer) clearTimeout(reloadTimer)
+  reloadTimer = setTimeout(() => {
+    reloadTimer = null
+    load()
+  }, 250)
+}
+
+on('ticket:created', scheduleReload)
+on('ticket:classified', scheduleReload)
+on('ticket:status_changed', scheduleReload)
+
+onUnmounted(() => {
+  if (reloadTimer) clearTimeout(reloadTimer)
+})
 
 watch([statusFilter, categoryFilter, priorityFilter], load, { immediate: true })
 </script>

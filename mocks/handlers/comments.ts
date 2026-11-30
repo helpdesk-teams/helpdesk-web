@@ -1,5 +1,6 @@
 import { delay, http, HttpResponse } from 'msw'
 import type { CommentDto } from '@/api/dto'
+import { emitMockEvent } from '@/socket/mockBus'
 import { db } from '../db'
 import { findTicketFor, isStaff, touch } from '../access'
 import { apiError, apiPath, requireUser } from '../utils'
@@ -43,10 +44,26 @@ export const commentHandlers = [
       db.comments.push(comment)
 
       // From the spec: waiting_for_client → in_progress when the client replies
+      const statusBefore = ticket.status
       if (!isStaff(user) && ticket.status === 'waiting_for_client') {
         ticket.status = 'in_progress'
       }
       touch(ticket)
+
+      emitMockEvent('ticket:replied', {
+        ticketId: ticket.id,
+        commentId: comment.id,
+        authorId: user.id,
+      })
+      if (ticket.status !== statusBefore) {
+        emitMockEvent('ticket:status_changed', {
+          ticketId: ticket.id,
+          from: statusBefore,
+          to: ticket.status,
+          actorId: user.id,
+        })
+      }
+
       return HttpResponse.json(comment, { status: 201 })
     },
   ),

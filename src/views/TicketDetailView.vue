@@ -16,6 +16,7 @@ import { addComment, assignTicket, changeTicketStatus, getTicket } from '@/api/t
 import { ApiError } from '@/api/errors'
 import { useDomainLabels } from '@/composables/useDomainLabels'
 import { useFormattedDate } from '@/composables/useFormattedDate'
+import { useSocket } from '@/composables/useSocket'
 import { ROUTE_NAMES } from '@/router/types'
 import { useAuthStore } from '@/stores/auth'
 import {
@@ -37,6 +38,7 @@ const route = useRoute()
 const auth = useAuthStore()
 const { formatDate } = useFormattedDate()
 const { statusOptions } = useDomainLabels()
+const { on } = useSocket()
 
 const ticket = ref<TicketWithComments | null>(null)
 const loading = ref(true)
@@ -200,6 +202,34 @@ function onReplied(comment: Comment) {
   ticket.value.comments.push(comment)
   ticket.value.updatedAt = new Date().toISOString()
 }
+
+// Keep an open page in sync with the server
+on('ticket:classified', (event) => {
+  if (!ticket.value || event.ticketId !== ticket.value.id) return
+  ticket.value.category = event.category
+  ticket.value.priority = event.priority
+  ticket.value.aiConfidence = event.confidence
+  ticket.value.aiDraft = event.draft
+  if (event.status) ticket.value.status = event.status
+  ticket.value.updatedAt = new Date().toISOString()
+})
+
+on('ticket:status_changed', (event) => {
+  if (!ticket.value || event.ticketId !== ticket.value.id) return
+  ticket.value.status = event.to
+  ticket.value.updatedAt = new Date().toISOString()
+})
+
+on('ticket:replied', async (event) => {
+  if (!ticket.value || event.ticketId !== ticket.value.id) return
+  // Our own reply is already in the local thread
+  if (event.authorId && event.authorId === auth.user?.id) return
+  try {
+    ticket.value = await getTicket(ticket.value.id)
+  } catch {
+    // A transient failure: the next load will catch up
+  }
+})
 
 watch(() => props.id, load, { immediate: true })
 </script>
