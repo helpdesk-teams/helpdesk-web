@@ -36,6 +36,8 @@ describe('TicketDetailView', () => {
     expect(wrapper.text()).toContain('Уточните, пожалуйста, первые 6 цифр карты')
     // The internal operator note must not reach the client
     expect(wrapper.text()).not.toContain('Банк-эквайер')
+    // The AI panel is an operator tool
+    expect(wrapper.text()).not.toContain('AI-подсказка')
 
     wrapper.unmount()
   })
