@@ -4,17 +4,26 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
+import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
+import Tag from 'primevue/tag'
+import AiSuggestionPanel from '@/components/ai/AiSuggestionPanel.vue'
 import CommentForm from '@/components/comments/CommentForm.vue'
 import CommentThread from '@/components/comments/CommentThread.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import TicketBadges from '@/components/tickets/TicketBadges.vue'
-import { addComment, changeTicketStatus, getTicket } from '@/api/tickets.api'
+import { addComment, assignTicket, changeTicketStatus, getTicket } from '@/api/tickets.api'
 import { ApiError } from '@/api/errors'
+import { useDomainLabels } from '@/composables/useDomainLabels'
 import { useFormattedDate } from '@/composables/useFormattedDate'
 import { ROUTE_NAMES } from '@/router/types'
 import { useAuthStore } from '@/stores/auth'
-import type { TicketWithComments } from '@/types'
+import {
+  TICKET_STATUS_TRANSITIONS,
+  type TicketCategory,
+  type TicketStatus,
+} from '@/utils/constants'
+import type { Comment, TicketWithComments } from '@/types'
 
 // Shared by the client (/tickets/:id) and the operator (/operator/tickets/:id).
 // The operator version will additionally show the AI panel (stage 5).
@@ -27,6 +36,7 @@ const { t } = useI18n()
 const route = useRoute()
 const auth = useAuthStore()
 const { formatDate } = useFormattedDate()
+const { statusOptions } = useDomainLabels()
 
 const ticket = ref<TicketWithComments | null>(null)
 const loading = ref(true)
@@ -37,6 +47,9 @@ const actionSuccess = ref('')
 const replyBody = ref('')
 const sendingReply = ref(false)
 const reopening = ref(false)
+const changingStatus = ref(false)
+const takingTicket = ref(false)
+const commentForm = ref<InstanceType<typeof CommentForm> | null>(null)
 
 let requestId = 0
 
@@ -50,6 +63,19 @@ const notFound = computed(() => errorStatus.value === 404)
 const stateIcon = computed(() => (notFound.value ? 'pi pi-search' : 'pi pi-exclamation-circle'))
 const canReopen = computed(
   () => ticket.value?.status === 'resolved' && auth.user?.role === 'client',
+)
+
+// Operators move a ticket only along the contract transitions. The AI owns
+// `classifying → open`, so the UI never offers it.
+const statusTransitions = computed(() => {
+  if (!ticket.value || ticket.value.status === 'classifying') return []
+  return TICKET_STATUS_TRANSITIONS[ticket.value.status]
+})
+const statusChoices = computed(() =>
+  statusOptions.value.filter((option) => statusTransitions.value.includes(option.value)),
+)
+const canTake = computed(
+  () => auth.isOperator && ticket.value?.status === 'open' && !ticket.value.assigneeId,
 )
 
 async function load() {
@@ -76,7 +102,7 @@ async function load() {
   }
 }
 
-async function sendReply() {
+async function sendReply(payload: { body: string; isInternal: boolean }) {
   if (!ticket.value || sendingReply.value) return
 
   sendingReply.value = true
@@ -84,12 +110,18 @@ async function sendReply() {
   actionSuccess.value = ''
 
   try {
-    const comment = await addComment(ticket.value.id, { body: replyBody.value.trim() })
+    const comment = await addComment(ticket.value.id, {
+      body: payload.body,
+      isInternal: payload.isInternal,
+    })
     ticket.value.comments.push(comment)
     // The contract: a client reply moves "waiting for client" back into work
-    if (ticket.value.status === 'waiting_for_client') ticket.value.status = 'in_progress'
+    if (!auth.isOperator && !payload.isInternal && ticket.value.status === 'waiting_for_client') {
+      ticket.value.status = 'in_progress'
+    }
     ticket.value.updatedAt = new Date().toISOString()
     replyBody.value = ''
+    commentForm.value?.reset()
   } catch (failure) {
     actionError.value = failure instanceof ApiError ? failure.message : t('errors.server')
   } finally {
@@ -114,6 +146,59 @@ async function reopen() {
   } finally {
     reopening.value = false
   }
+}
+
+async function take() {
+  if (!ticket.value || takingTicket.value) return
+
+  takingTicket.value = true
+  actionError.value = ''
+  actionSuccess.value = ''
+
+  try {
+    const updated = await assignTicket(ticket.value.id)
+    ticket.value.assigneeId = updated.assigneeId
+    ticket.value.status = updated.status
+    ticket.value.updatedAt = updated.updatedAt
+    actionSuccess.value = t('operator.status.assigned')
+  } catch (failure) {
+    actionError.value = failure instanceof ApiError ? failure.message : t('errors.server')
+  } finally {
+    takingTicket.value = false
+  }
+}
+
+async function changeStatus(next: TicketStatus | null) {
+  if (!next || !ticket.value || changingStatus.value) return
+
+  changingStatus.value = true
+  actionError.value = ''
+  actionSuccess.value = ''
+
+  try {
+    const updated = await changeTicketStatus(ticket.value.id, next)
+    ticket.value.status = updated.status
+    ticket.value.updatedAt = updated.updatedAt
+    actionSuccess.value = t('operator.status.updated')
+  } catch (failure) {
+    actionError.value = failure instanceof ApiError ? failure.message : t('operator.status.error')
+  } finally {
+    changingStatus.value = false
+  }
+}
+
+function onCategoryChanged(category: TicketCategory) {
+  if (ticket.value) ticket.value.category = category
+}
+
+function onDraftUpdated(draft: string) {
+  if (ticket.value) ticket.value.aiDraft = draft
+}
+
+function onReplied(comment: Comment) {
+  if (!ticket.value) return
+  ticket.value.comments.push(comment)
+  ticket.value.updatedAt = new Date().toISOString()
 }
 
 watch(() => props.id, load, { immediate: true })
@@ -172,13 +257,21 @@ watch(() => props.id, load, { immediate: true })
             {{ actionError }}
           </Message>
           <Message
-            v-if="ticket.status === 'classifying'"
+            v-if="ticket.status === 'classifying' && !isOperatorView"
             severity="info"
             icon="pi pi-spin pi-spinner"
             :closable="false"
           >
             {{ t('tickets.analyzingHint') }}
           </Message>
+
+          <AiSuggestionPanel
+            v-if="isOperatorView && auth.isOperator"
+            :ticket="ticket"
+            @category-changed="onCategoryChanged"
+            @draft-updated="onDraftUpdated"
+            @replied="onReplied"
+          />
 
           <section class="ticket-detail__card">
             <h2 class="ticket-detail__card-title">{{ t('tickets.description') }}</h2>
@@ -199,7 +292,9 @@ watch(() => props.id, load, { immediate: true })
             </template>
             <CommentForm
               v-else
+              ref="commentForm"
               v-model="replyBody"
+              :allow-internal="isOperatorView && auth.isOperator"
               :submitting="sendingReply"
               @submit="sendReply"
             />
@@ -213,6 +308,57 @@ watch(() => props.id, load, { immediate: true })
               :priority="ticket.priority"
               :category="ticket.category"
             />
+
+            <div v-if="isOperatorView && auth.isOperator" class="ticket-detail__assignee">
+              <span class="ticket-detail__meta-label">
+                {{ t('operator.queue.columns.assignee') }}
+              </span>
+              <Tag
+                v-if="ticket.assigneeId === auth.user?.id"
+                :value="t('operator.queue.mine')"
+                severity="success"
+              />
+              <Tag
+                v-else-if="ticket.assigneeId"
+                :value="t('operator.queue.assigned')"
+                severity="secondary"
+              />
+              <span v-else class="ticket-detail__hint">
+                {{ t('operator.queue.unassigned') }}
+              </span>
+            </div>
+
+            <div v-if="isOperatorView && auth.isOperator" class="ticket-detail__operator">
+              <Button
+                v-if="canTake"
+                :label="takingTicket ? t('operator.status.taking') : t('operator.status.take')"
+                icon="pi pi-hand-pointer"
+                class="ticket-detail__reopen"
+                :loading="takingTicket"
+                @click="take"
+              />
+
+              <div v-if="statusChoices.length" class="ticket-detail__status">
+                <label class="ticket-detail__meta-label" for="ticket-status">
+                  {{ t('operator.status.title') }}
+                </label>
+                <Select
+                  id="ticket-status"
+                  :model-value="null"
+                  :options="statusChoices"
+                  option-label="label"
+                  option-value="value"
+                  :placeholder="t('operator.status.choose')"
+                  :loading="changingStatus"
+                  :disabled="changingStatus"
+                  class="ticket-detail__status-select"
+                  @update:model-value="changeStatus"
+                />
+              </div>
+              <p v-else class="ticket-detail__hint">
+                {{ t('operator.status.noTransitions') }}
+              </p>
+            </div>
 
             <dl class="ticket-detail__dates">
               <div>
@@ -324,12 +470,52 @@ watch(() => props.id, load, { immediate: true })
   font-size: 0.875rem;
 }
 
+.ticket-detail__assignee {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--p-content-border-color);
+}
+
+.ticket-detail__meta-label {
+  color: var(--p-text-muted-color);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.ticket-detail__operator {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--p-content-border-color);
+}
+
+.ticket-detail__status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ticket-detail__status-select {
+  width: 100%;
+}
+
+.ticket-detail__hint {
+  margin: 0;
+  color: var(--p-text-muted-color);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
 .ticket-detail__dates {
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin: 0;
-  padding-top: 4px;
+  padding-top: 12px;
   border-top: 1px solid var(--p-content-border-color);
 }
 
