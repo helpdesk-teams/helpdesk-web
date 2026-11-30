@@ -1,6 +1,7 @@
-import { createApp } from 'vue'
+import { createApp, watch } from 'vue'
 import { createPinia } from 'pinia'
 import PrimeVue from 'primevue/config'
+import ToastService from 'primevue/toastservice'
 import Aura from '@primeuix/themes/aura'
 
 import 'primeicons/primeicons.css'
@@ -13,7 +14,9 @@ import { initPrimeVueLocale } from './i18n/primevue'
 import { ROUTE_NAMES } from './router/types'
 import { USE_MOCKS } from './config'
 import { setSessionExpiredHandler } from './api/client'
+import { connectSocket, disconnectSocket } from './socket'
 import { useAuthStore } from './stores/auth'
+import { useNotificationsStore } from './stores/notifications'
 
 /**
  * Start MSW before the app sends its first request.
@@ -49,6 +52,24 @@ async function bootstrap() {
     router.push({ name: ROUTE_NAMES.login, query: { redirect: fullPath } })
   })
 
+  const auth = useAuthStore()
+  const notifications = useNotificationsStore()
+  notifications.bindSocket()
+
+  // The socket lives exactly as long as the session
+  watch(
+    () => auth.isAuthenticated,
+    (authenticated) => {
+      if (authenticated) {
+        connectSocket()
+      } else {
+        disconnectSocket()
+        notifications.clear()
+      }
+    },
+    { immediate: true },
+  )
+
   app.use(i18n)
   app.use(router)
   app.use(PrimeVue, {
@@ -61,6 +82,8 @@ async function bootstrap() {
       },
     },
   })
+
+  app.use(ToastService)
 
   // Keep PrimeVue's built-in texts in sync with the UI language.
   // `initPrimeVueLocale` grabs the live config object created by `app.use(PrimeVue)`.

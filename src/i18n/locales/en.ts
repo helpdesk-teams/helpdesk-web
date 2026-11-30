@@ -55,6 +55,28 @@ const en: MessageSchema = {
     },
   },
 
+  notifications: {
+    title: 'Notifications',
+    empty: 'No notifications yet',
+    markAllRead: 'Mark all read',
+    created: {
+      title: 'New ticket',
+      message: '"{title}" is waiting for an operator',
+    },
+    classified: {
+      title: 'AI processed the ticket',
+      message: 'Category: {category}, priority: {priority}',
+    },
+    status: {
+      title: 'Status changed',
+      message: 'Ticket: {from} → {to}',
+    },
+    replied: {
+      title: 'New message',
+      message: 'A new reply appeared in the ticket',
+    },
+  },
+
   tickets: {
     newTicket: 'New ticket',
     idLabel: 'ID: {id}',

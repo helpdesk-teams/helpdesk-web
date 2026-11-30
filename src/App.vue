@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
+import Toast from 'primevue/toast'
+import NotificationToasts from '@/components/notifications/NotificationToasts.vue'
 import DefaultLayout from '@/components/layout/DefaultLayout.vue'
 import AuthLayout from '@/components/layout/AuthLayout.vue'
 import type { LayoutName } from '@/router/types'
@@ -20,6 +22,9 @@ const layout = computed(() =>
 </script>
 
 <template>
+  <Toast position="top-right" />
+  <NotificationToasts />
+
   <component :is="layout" v-if="layout">
     <RouterView />
   </component>

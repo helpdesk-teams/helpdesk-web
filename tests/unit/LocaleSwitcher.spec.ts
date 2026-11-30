@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import PrimeVue from 'primevue/config'
+import ToastService from 'primevue/toastservice'
 import App from '@/App.vue'
 import { routes } from '@/router/routes'
 
@@ -13,7 +14,7 @@ async function mountAt(path: string) {
   router.push(path)
   await router.isReady()
   const wrapper = mount(App, {
-    global: { plugins: [pinia, router, PrimeVue] },
+    global: { plugins: [pinia, router, PrimeVue, ToastService] },
     attachTo: document.body,
   })
   await flushPromises()

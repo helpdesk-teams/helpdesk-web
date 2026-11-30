@@ -57,6 +57,28 @@ const ru = {
     },
   },
 
+  notifications: {
+    title: 'Уведомления',
+    empty: 'Уведомлений пока нет',
+    markAllRead: 'Прочитать все',
+    created: {
+      title: 'Новое обращение',
+      message: '«{title}» ждёт оператора',
+    },
+    classified: {
+      title: 'AI обработал обращение',
+      message: 'Категория: {category}, приоритет: {priority}',
+    },
+    status: {
+      title: 'Статус изменён',
+      message: 'Обращение: {from} → {to}',
+    },
+    replied: {
+      title: 'Новое сообщение',
+      message: 'В обращении появился новый ответ',
+    },
+  },
+
   tickets: {
     newTicket: 'Новое обращение',
     idLabel: 'ID: {id}',

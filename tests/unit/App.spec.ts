@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import PrimeVue from 'primevue/config'
+import ToastService from 'primevue/toastservice'
 import App from '@/App.vue'
 import { routes } from '@/router/routes'
 
@@ -12,7 +13,9 @@ async function mountAt(path: string) {
   const router = createRouter({ history: createMemoryHistory(), routes })
   router.push(path)
   await router.isReady()
-  const wrapper = mount(App, { global: { plugins: [pinia, router, PrimeVue] } })
+  const wrapper = mount(App, {
+    global: { plugins: [pinia, router, PrimeVue, ToastService] },
+  })
   await flushPromises() // wait for the lazy-loaded page
   return wrapper
 }
