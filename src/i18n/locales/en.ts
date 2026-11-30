@@ -58,6 +58,58 @@ const en: MessageSchema = {
   tickets: {
     newTicket: 'New ticket',
     idLabel: 'ID: {id}',
+
+    loading: 'Loading tickets…',
+    emptyTitle: 'No tickets yet',
+    emptyHint: 'Create your first ticket and we will reply as soon as possible.',
+    errorTitle: 'Could not load tickets',
+    retry: 'Retry',
+
+    created: 'Created {date}',
+    updated: 'Updated {date}',
+    createdAtLabel: 'Created',
+    updatedAtLabel: 'Updated',
+    description: 'Description',
+    conversation: 'Conversation',
+    noComments: 'No messages yet. Start the conversation.',
+
+    replyLabel: 'Your reply',
+    replyPlaceholder: 'Write a message…',
+    send: 'Send',
+    sending: 'Sending…',
+    reopen: 'Reopen',
+    closedHint: 'This ticket is closed. Create a new one if the problem persists.',
+    analyzingHint: 'AI is analyzing the ticket, it will take a few seconds.',
+    backToList: 'Back to tickets',
+    backToQueue: 'Back to queue',
+    reopened: 'The ticket has been reopened',
+    internalNote: 'Internal note',
+    notFoundTitle: 'Ticket not found',
+    notFoundHint: 'The link may be outdated or the ticket has been deleted.',
+
+    replyValidation: {
+      required: 'Enter a message',
+      max: 'The message must be at most {max} characters',
+    },
+
+    form: {
+      title: 'Subject',
+      titlePlaceholder: 'Briefly describe the problem',
+      description: 'Description',
+      descriptionPlaceholder: 'What happened? The more detail, the faster we can help.',
+      submit: 'Create ticket',
+      cancel: 'Cancel',
+      titleHint: '5 to 120 characters',
+      descriptionHint: '10 to 5000 characters',
+      validation: {
+        titleRequired: 'Enter a subject',
+        titleMin: 'The subject must be at least {min} characters',
+        titleMax: 'The subject must be at most {max} characters',
+        descriptionRequired: 'Enter a description',
+        descriptionMin: 'The description must be at least {min} characters',
+        descriptionMax: 'The description must be at most {max} characters',
+      },
+    },
   },
 
   notFound: {
